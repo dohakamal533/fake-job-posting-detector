@@ -1,79 +1,95 @@
-"""Fake Job Posting Detection - Streamlit app (Lab 9).
 
-Run with:  streamlit run app.py
-Note: the model and data are DUMMY (synthetic) and for demonstration only.
-"""
-import numpy as np
+"""Fake Job Posting Detector - Real Kaggle Dataset"""
+
 import pandas as pd
 import streamlit as st
+
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import accuracy_score, classification_report
 
 import auth
 import database
 
-st.set_page_config(page_title="Fake Job Posting Detector", page_icon="🕵️", layout="wide")
+st.set_page_config(
+    page_title="Fake Job Posting Detector",
+    page_icon="🕵️",
+    layout="wide"
+)
+
 database.init_db()
 
 MAX_ATTEMPTS = 5
 
-# ---------------------------------------------------------------- dummy data
-REAL_TITLES = ["Software Engineer", "Data Analyst", "Accountant", "Nurse",
-               "Marketing Manager", "Teacher", "Mechanical Engineer", "HR Officer"]
-FAKE_TITLES = ["Work From Home Agent", "Data Entry Clerk - Instant Pay",
-               "Easy Money Assistant", "Package Handler (Home)", "Online Survey Typist"]
-REAL_TEXT = [
-    "We are looking for a candidate with a relevant degree and 2+ years of experience.",
-    "Join our team at an established company. Competitive salary and health benefits.",
-    "Responsibilities include collaborating with teams and meeting project deadlines.",
-    "Apply through our official careers page. Interviews will be held on site or via video.",
-]
-FAKE_TEXT = [
-    "Earn $5000 weekly from home! No experience needed. Pay a small registration fee to start.",
-    "URGENT hiring!!! Send your bank details and CNIC copy to get started immediately.",
-    "Guaranteed income, no interview. Contact us on WhatsApp only to receive your offer letter.",
-    "Limited slots. Deposit a refundable security fee today and start earning right away.",
-]
-EMP_TYPES = ["Full-time", "Part-time", "Contract", "Internship"]
-
+DATA_URL = (
+    "https://huggingface.co/datasets/victor/"
+    "real-or-fake-fake-jobposting-prediction/"
+    "resolve/main/fake_job_postings.csv"
+)
 
 @st.cache_data
-def make_dummy_data(n: int = 600, seed: int = 42) -> pd.DataFrame:
-    rng = np.random.default_rng(seed)
-    rows = []
-    for i in range(n):
-        fake = rng.random() < 0.3
-        titles, texts = (FAKE_TITLES, FAKE_TEXT) if fake else (REAL_TITLES, REAL_TEXT)
-        desc = " ".join(rng.choice(texts, size=2, replace=False))
-        rows.append({
-            "job_id": i + 1,
-            "title": rng.choice(titles),
-            "description": desc,
-            "employment_type": rng.choice(EMP_TYPES, p=[0.45, 0.2, 0.2, 0.15]),
-            "has_company_logo": int(rng.random() < (0.2 if fake else 0.8)),
-            "salary_listed": int(rng.random() < (0.3 if fake else 0.6)),
-            "fraudulent": int(fake),
-        })
-    return pd.DataFrame(rows)
+def load_dataset():
+    df = pd.read_csv(DATA_URL, low_memory=False)
+    return df
+
+
+def prepare_text(df):
+    columns = [
+        "title",
+        "company_profile",
+        "description",
+        "requirements",
+        "benefits"
+    ]
+
+    for col in columns:
+        if col not in df.columns:
+            df[col] = ""
+
+    return df[columns].fillna("").astype(str).agg(" ".join, axis=1)
 
 
 @st.cache_resource
 def train_model():
-    df = make_dummy_data()
-    text = df["title"] + " " + df["description"]
-    model = make_pipeline(
-        TfidfVectorizer(ngram_range=(1, 2), stop_words="english"),
-        LogisticRegression(max_iter=1000),
+    df = load_dataset()
+
+    X = prepare_text(df)
+    y = df["fraudulent"].astype(int)
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X, y,
+        test_size=0.2,
+        random_state=42,
+        stratify=y
     )
-    model.fit(text, df["fraudulent"])
-    return model
+
+    model = make_pipeline(
+        TfidfVectorizer(
+            max_features=30000,
+            ngram_range=(1, 2),
+            stop_words="english",
+            min_df=2
+        ),
+        LogisticRegression(
+            max_iter=1000,
+            class_weight="balanced"
+        )
+    )
+
+    model.fit(X_train, y_train)
+
+    predictions = model.predict(X_test)
+    accuracy = accuracy_score(y_test, predictions)
+
+    return model, accuracy, y_test, predictions
 
 
-# ---------------------------------------------------------------- auth pages
-def auth_page() -> None:
+def auth_page():
     st.title("🕵️ Fake Job Posting Detector")
-    st.caption("Please log in or create an account to continue.")
+    st.caption("Please log in or create an account.")
+
     login_tab, signup_tab = st.tabs(["Log in", "Sign up"])
 
     with login_tab:
@@ -81,16 +97,20 @@ def auth_page() -> None:
             username = st.text_input("Username")
             password = st.text_input("Password", type="password")
             submitted = st.form_submit_button("Log in")
+
         if submitted:
             attempts = st.session_state.get("failed_attempts", 0)
+
             if attempts >= MAX_ATTEMPTS:
-                st.error("Too many failed attempts. Please refresh the page and try again later.")
+                st.error("Too many failed attempts.")
             else:
                 ok, msg, user = auth.login(username, password)
+
                 if ok:
                     st.session_state.user = user
                     st.session_state.failed_attempts = 0
                     st.rerun()
+
                 st.session_state.failed_attempts = attempts + 1
                 st.error(msg)
 
@@ -98,95 +118,184 @@ def auth_page() -> None:
         with st.form("signup_form"):
             new_user = st.text_input("Username", key="su_user")
             new_email = st.text_input("Email", key="su_email")
-            new_pw = st.text_input("Password", type="password", key="su_pw",
-                                   help="8+ chars with upper, lower, number and special character.")
-            confirm = st.text_input("Confirm password", type="password", key="su_confirm")
+            new_pw = st.text_input(
+                "Password", type="password", key="su_pw"
+            )
+            confirm = st.text_input(
+                "Confirm password", type="password", key="su_confirm"
+            )
             submitted = st.form_submit_button("Create account")
+
         if submitted:
-            ok, msg = auth.signup(new_user, new_email, new_pw, confirm)
+            ok, msg = auth.signup(
+                new_user, new_email, new_pw, confirm
+            )
             (st.success if ok else st.error)(msg)
 
 
-# ---------------------------------------------------------------- dashboard pages
-def home_page() -> None:
-    st.title("🏠 Home")
-    st.write(f"Welcome, **{st.session_state.user['username']}**!")
+def get_data():
+    try:
+        return load_dataset()
+    except Exception as e:
+        st.error("Could not load the real Kaggle dataset.")
+        st.write(str(e))
+        st.info("Please check the dataset connection and try again.")
+        st.stop()
+
+
+def home_page():
+    st.title("🏠 Fake Job Posting Detector")
     st.write(
-        "Online job scams trick people into paying fees or sharing sensitive data. "
-        "This app demonstrates how a text classifier can flag suspicious job postings."
+        f"Welcome, **{st.session_state.user['username']}**!"
     )
-    df = make_dummy_data()
+
+    st.write(
+        "This project uses a real job posting dataset "
+        "to identify potentially fraudulent job advertisements."
+    )
+
+    df = get_data()
+
     c1, c2, c3 = st.columns(3)
-    c1.metric("Postings in dataset", len(df))
-    c2.metric("Fake postings", int(df["fraudulent"].sum()))
-    c3.metric("Fake rate", f"{df['fraudulent'].mean():.0%}")
-    st.subheader("Common warning signs")
-    st.markdown(
-        "- Asks for money, fees or deposits\n"
-        "- Requests bank or ID details up front\n"
-        "- Guaranteed income with no interview\n"
-        "- Contact via WhatsApp or personal email only\n"
-        "- Urgent, all-caps wording and no company logo"
+
+    c1.metric("Total Job Postings", len(df))
+    c2.metric(
+        "Fake Job Postings",
+        int(df["fraudulent"].sum())
     )
-    st.info("Data and model here are synthetic dummy data for a lab demo.")
+    c3.metric(
+        "Real Job Postings",
+        int((df["fraudulent"] == 0).sum())
+    )
+
+    st.subheader("Dataset Information")
+    st.write("Source: Kaggle - Real or Fake Job Posting Prediction")
+    st.write(f"Total columns: {len(df.columns)}")
+
+    st.subheader("Common Warning Signs")
+    st.markdown(
+        "- Requests for registration fees\n"
+        "- Unrealistic salary promises\n"
+        "- Missing company information\n"
+        "- Suspicious job descriptions\n"
+        "- Requests for sensitive personal information"
+    )
 
 
-def overview_page() -> None:
-    st.title("📊 Data Overview")
-    df = make_dummy_data()
+def overview_page():
+    st.title("📊 Real Dataset Overview")
 
-    label = df["fraudulent"].map({0: "Real", 1: "Fake"})
+    df = get_data()
+
+    label = df["fraudulent"].map({
+        0: "Real",
+        1: "Fake"
+    })
+
     left, right = st.columns(2)
+
     with left:
-        st.subheader("Real vs fake")
+        st.subheader("Real vs Fake Jobs")
         st.bar_chart(label.value_counts())
+
     with right:
-        st.subheader("Fake postings by employment type")
-        st.bar_chart(df.groupby("employment_type")["fraudulent"].sum())
+        st.subheader("Fake Jobs by Employment Type")
 
-    st.subheader("Browse the data")
-    choice = st.selectbox("Filter", ["All", "Real only", "Fake only"])
-    shown = {"All": df, "Real only": df[df.fraudulent == 0], "Fake only": df[df.fraudulent == 1]}[choice]
-    st.dataframe(shown, use_container_width=True, hide_index=True)
-    st.subheader("Summary statistics")
-    st.dataframe(df[["has_company_logo", "salary_listed", "fraudulent"]].describe())
+        if "employment_type" in df.columns:
+            fake_jobs = df[df["fraudulent"] == 1]
+            st.bar_chart(
+                fake_jobs["employment_type"].fillna("Unknown").value_counts()
+            )
 
+    st.subheader("Browse Real Dataset")
 
-def prediction_page() -> None:
-    st.title("🔍 Prediction")
-    st.write("Paste a job posting to estimate whether it looks fake.")
-    with st.form("predict_form"):
-        title = st.text_input("Job title", max_chars=120)
-        description = st.text_area("Job description", height=180, max_chars=3000)
-        submitted = st.form_submit_button("Analyze")
-    if not submitted:
-        return
-    if not title.strip() or len(description.strip()) < 20:
-        st.error("Please enter a title and a description of at least 20 characters.")
-        return
+    choice = st.selectbox(
+        "Filter Jobs",
+        ["All", "Real only", "Fake only"]
+    )
 
-    prob = float(train_model().predict_proba([f"{title} {description}"])[0][1])
-    st.progress(prob, text=f"Fake probability: {prob:.0%}")
-    if prob >= 0.5:
-        st.error("⚠️ This posting looks suspicious. Verify the company before sharing any details.")
+    if choice == "Real only":
+        shown = df[df["fraudulent"] == 0]
+    elif choice == "Fake only":
+        shown = df[df["fraudulent"] == 1]
     else:
-        st.success("✅ This posting looks legitimate (still verify the employer independently).")
-    st.caption("Dummy model trained on synthetic data - not for real-world decisions.")
+        shown = df
+
+    st.dataframe(
+        shown.head(500),
+        use_container_width=True,
+        hide_index=True
+    )
+
+    st.caption("Showing up to 500 rows for easier browsing.")
 
 
-# ---------------------------------------------------------------- main
-def main() -> None:
+def prediction_page():
+    st.title("🔍 Fake Job Prediction")
+
+    st.write("Enter a job posting to analyze it.")
+
+    with st.form("predict_form"):
+        title = st.text_input("Job Title")
+        description = st.text_area("Job Description")
+        company = st.text_area("Company Profile")
+
+        submitted = st.form_submit_button("Analyze Job")
+
+    if submitted:
+        if not title.strip() or len(description.strip()) < 20:
+            st.error("Enter a title and description of at least 20 characters.")
+            return
+
+        with st.spinner("Training model on real dataset..."):
+            model, accuracy, _, _ = train_model()
+
+        text = (
+            title + " " + company + " " + description
+        )
+
+        probability = model.predict_proba([text])[0][1]
+
+        st.metric("Model Test Accuracy", f"{accuracy:.2%}")
+
+        st.progress(
+            float(probability),
+            text=f"Fake Probability: {probability:.1%}"
+        )
+
+        if probability >= 0.5:
+            st.error("⚠️ This job posting appears suspicious.")
+        else:
+            st.success("This job posting appears legitimate.")
+
+        st.caption(
+            "Machine learning predictions are estimates, "
+            "not guarantees. Always verify employers independently."
+        )
+
+
+def main():
     if "user" not in st.session_state:
         auth_page()
         return
 
-    pages = {"🏠 Home": home_page, "📊 Data Overview": overview_page, "🔍 Prediction": prediction_page}
+    pages = {
+        "🏠 Home": home_page,
+        "📊 Data Overview": overview_page,
+        "🔍 Prediction": prediction_page
+    }
+
     with st.sidebar:
-        st.write(f"Logged in as **{st.session_state.user['username']}**")
+        st.write(
+            f"Logged in as **{st.session_state.user['username']}**"
+        )
+
         page = st.radio("Navigation", list(pages))
+
         if st.button("Log out"):
             st.session_state.clear()
             st.rerun()
+
     pages[page]()
 
 
