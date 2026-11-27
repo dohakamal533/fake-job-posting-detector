@@ -1,37 +1,62 @@
-# Fake Job Posting Detection (Lab 9)
+Fake Job Posting Detector
 
-A Streamlit web app with secure signup/login and a small dashboard that flags suspicious job postings.
-It uses **synthetic dummy data** and a simple TF-IDF + Logistic Regression model for demonstration.
+Project Description
 
-## Features
-- **Authentication:** signup and login backed by SQLite
-  - Passwords hashed with **bcrypt** (never stored in plain text)
-  - Input validation: username format, email format, password strength, duplicate checks
-  - Parameterised SQL queries and a login attempt limit per session
-- **Dashboard:** Home, Data Overview (charts, filters, stats) and Prediction pages
+Fake Job Posting Detector is a Python-based Machine Learning project that identifies potentially fraudulent job advertisements using Natural Language Processing (NLP).
 
-## Project structure
-| File | Purpose |
-|------|---------|
-| `app.py` | Streamlit UI, dummy data, model, and dashboard pages |
-| `auth.py` | Validation, bcrypt hashing, signup/login logic |
-| `database.py` | SQLite connection and user queries |
-| `requirements.txt` | Python dependencies |
-| `.gitignore` | Excludes the local database, caches, and secrets |
+Dataset
 
-## Setup
-```bash
-python -m venv venv
-source venv/bin/activate      # Windows: venv\Scripts\activate
+This project uses the real Real or Fake Fake Job Posting Prediction dataset from Kaggle.
+
+- Dataset Source: "Kaggle - Fake Job Posting Dataset" (https://www.kaggle.com/datasets/shivamb/real-or-fake-fake-jobposting-prediction)
+- Total Records: 17,880
+- Total Features: 18
+- Target Column: "fraudulent"
+- 0 = Real Job
+- 1 = Fake Job
+
+The CSV is hosted separately on Hugging Face to avoid GitHub's file upload size limit.
+
+Technologies Used
+
+- Python
+- Pandas
+- NumPy
+- Scikit-learn
+- Streamlit
+- Natural Language Processing (NLP)
+
+Project Features
+
+- User Login and Signup
+- Real Dataset Analysis
+- Real vs Fake Job Statistics
+- Machine Learning Classification
+- Job Posting Prediction
+- Interactive Dashboard
+
+Machine Learning
+
+The project uses:
+
+- TF-IDF Vectorization
+- Logistic Regression
+- Train-Test Split
+
+How to Run
+
+Install dependencies:
+
 pip install -r requirements.txt
+
+Run the application:
+
 streamlit run app.py
-```
-The `users.db` file is created automatically on first run.
 
-## Password rules
-At least 8 characters with an uppercase letter, lowercase letter, number, and special character.
+Developer
 
-## Notes
-- The data and model are dummy and not suitable for real-world decisions.
-- To use real data, replace `make_dummy_data()` in `app.py` with a loader for a dataset such as the
-  Kaggle "Real / Fake Job Posting Prediction" dataset.
+Doha Kamal
+
+Project Purpose
+
+This project demonstrates how Machine Learning can help identify suspicious job advertisements using real-world data.
