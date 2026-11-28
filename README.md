@@ -62,21 +62,33 @@ Project Purpose
 This project demonstrates how Machine Learning can help identify suspicious job advertisements using real-world data.
 # 🕵️‍♂️ Fake Job Posting Detector
 
-An AI-powered Machine Learning web app that uses NLP to detect fake job postings and keep job seekers safe.
+![Python](https://img.shields.io/badge/Python-3.9+-blue.svg)
+![Machine Learning](https://img.shields.io/badge/Machine%20Learning-NLP-orange.svg)
+![Status](https://img.shields.io/badge/Status-Active-success.svg)
 
-## 🚀 Features
-*   **Real-time Detection:** Instantly classifies job postings as real or fraudulent.
-*   **NLP Powered:** Uses advanced text processing to analyze job descriptions.
-*   **User-Friendly:** Clean and easy-to-use dashboard for quick checks.
+A Machine Learning web application designed to identify fraudulent job postings using Natural Language Processing (NLP) and text classification. This tool helps job seekers stay safe from scams by analyzing job descriptions and flagging suspicious patterns.
+
+## 🚀 Key Features
+*   **Real-time Detection:** Instantly classifies job postings as legitimate or fraudulent.
+*   **NLP-Powered Analysis:** Utilizes advanced text processing to detect scam indicators.
+*   **User-Friendly Interface:** Clean, intuitive dashboard for quick and easy checks.
+*   **High Accuracy:** Trained on a diverse dataset to ensure reliable predictions.
 
 ## 🛠️ Tech Stack
 *   **Language:** Python
-*   **Libraries:** Scikit-Learn, Pandas, NLTK
-*   **Framework:** Streamlit (ya jo bhi aapne use kiya hai, yahan change karein)
+*   **Machine Learning:** Scikit-Learn, Pandas, NumPy
+*   **NLP:** NLTK / SpaCy
+*   **Framework:** Streamlit / Flask
 
-## 💻 How to Run Locally
-1. Clone the repository: `git clone https://github.com/dohakamal533/fake-job-posting-detector.git`
-2. Install dependencies: `pip install -r requirements.txt`
-3. Run the app: `streamlit run app.py`
+## 💻 Local Setup Instructions
+1. Clone the repository:
+   git clone https://github.com/dohakamal533/fake-job-posting-detector.git
 
-## 📸 Screenshots
+2. Navigate to the project directory:
+   cd fake-job-posting-detector
+
+3. Install required dependencies:
+   pip install -r requirements.txt
+
+4. Run the application:
+   streamlit run app.py
