@@ -60,3 +60,23 @@ Doha Kamal
 Project Purpose
 
 This project demonstrates how Machine Learning can help identify suspicious job advertisements using real-world data.
+# 🕵️‍♂️ Fake Job Posting Detector
+
+An AI-powered Machine Learning web app that uses NLP to detect fake job postings and keep job seekers safe.
+
+## 🚀 Features
+*   **Real-time Detection:** Instantly classifies job postings as real or fraudulent.
+*   **NLP Powered:** Uses advanced text processing to analyze job descriptions.
+*   **User-Friendly:** Clean and easy-to-use dashboard for quick checks.
+
+## 🛠️ Tech Stack
+*   **Language:** Python
+*   **Libraries:** Scikit-Learn, Pandas, NLTK
+*   **Framework:** Streamlit (ya jo bhi aapne use kiya hai, yahan change karein)
+
+## 💻 How to Run Locally
+1. Clone the repository: `git clone https://github.com/dohakamal533/fake-job-posting-detector.git`
+2. Install dependencies: `pip install -r requirements.txt`
+3. Run the app: `streamlit run app.py`
+
+## 📸 Screenshots
